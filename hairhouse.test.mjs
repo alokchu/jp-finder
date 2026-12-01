@@ -251,3 +251,4 @@ test('cost percentages all use total sales (bank + till) when till sales are loa
  assert.match(h,/Rent<\/td><td class="money">\$1000\.00<\/td><td class="money muted">10\.0%/);
  assert.match(h,/Staff[^<]*<\/td><td class="money">\$1000\.00<\/td><td class="money muted">10\.0%/);
 });
+test('since-store tile is wired in and starts 3 Feb 2026',()=>{assert.ok(APP.includes("STORE_START='2026-02-03'"));assert.ok(APP.includes('customTile()+sinceTile()+'));});
