@@ -244,10 +244,12 @@ test('settled-baseline merge: original 800 / statement remaining 500, then bank 
 });
 test('cost percentages all use total sales (bank + till) when till sales are loaded',async()=>{
  const i=APP.indexOf('function marginTile(');const src=APP.slice(i,APP.indexOf('function spanTiles(',i));
- const pre='const money=c=>"$"+(c/100).toFixed(2),dm=x=>x,esc=x=>x,drillRows=[],data={cashSales:{start:"2026-01-01",end:"2026-12-31"}},cashIn=()=>({cents:200000,covered:true}),avgWeek=()=>"";\n';
+ const pre='const money=c=>"$"+(c/100).toFixed(2),dm=x=>x,esc=x=>x,drillRows=[],data={cashSales:{start:"2026-01-01",end:"2026-12-31"}},cashIn=()=>({cents:200000,covered:true}),avgWeek=()=>"",sundryFor=()=>0,sundryWeekly=()=>100000;\n';
  const {marginTile}=await import('data:text/javascript;base64,'+Buffer.from(pre+src+'\nexport {marginTile};').toString('base64'));
  const h=marginTile({start:'2026-01-01',end:'2026-06-30',sales:800000,suppliers:300000,rent:100000,staff:100000,marketing:0},'t','s',true);
  assert.match(h,/Supplier payments<\/td><td class="money">\$3000\.00<\/td><td class="money muted">30\.0%/);
  assert.match(h,/Rent<\/td><td class="money">\$1000\.00<\/td><td class="money muted">10\.0%/);
  assert.match(h,/Staff[^<]*<\/td><td class="money">\$1000\.00<\/td><td class="money muted">10\.0%/);
 });
+test('since-store tile is wired in and starts 3 Feb 2026',()=>{assert.ok(APP.includes("STORE_START='2026-02-03'"));assert.ok(APP.includes('customTile()+sinceTile()+'));});
+test('sundry cash expenses: default 1000/week, pro-rated, only off bank+till cash left',async()=>{const i=APP.indexOf('function sundryWeekly('),src=APP.slice(i,APP.indexOf('document.addEventListener(',i))+';export {sundryFor,sundryWeekly,setData};let data={};function setData(d){data=d;}';const m=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));assert.equal(m.sundryFor('2026-11-24','2026-11-30'),100000);assert.equal(m.sundryFor('2026-11-01','2026-11-30'),Math.round(100000*30/7));m.setData({sundryWeeklyCents:0});assert.equal(m.sundryFor('2026-11-24','2026-11-30'),0);m.setData({sundryWeeklyCents:-5});assert.equal(m.sundryWeekly(),100000);assert.ok(APP.includes('margin+cash.cents-sun'));assert.ok(APP.includes('mrow(\'Cash left after costs (bank)\',margin,'));});
