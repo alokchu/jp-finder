@@ -14,6 +14,24 @@
 
 # /index.html is a duplicate of / - consolidate with a 301
 [[redirects]]
+  from = "https://books.jpfinder.com.au/hairhouse/*"
+  to = "/hairhouse/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://books.jpfinder.com.au/robots.txt"
+  to = "/hairhouse/robots.txt"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://books.jpfinder.com.au/*"
+  to = "/hairhouse"
+  status = 302
+  force = true
+
+[[redirects]]
   from = "/index.html"
   to = "/"
   status = 301
