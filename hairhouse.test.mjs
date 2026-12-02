@@ -276,3 +276,19 @@ test('store purchase is shown apart, not counted as a running cost, and the bank
  assert.match(h,/ties to statement/);
  const w2=customWin(tx.slice(0,2),'2026-02-01','2026-02-28');w2.credits=0;w2.change=70000;assert.doesNotMatch(marginTile(w2,'T','S',true,''),/Store purchase/);
 });}
+
+{const fs=await import('node:fs');
+test('books host rules are host-specific and leave the public site rules alone',()=>{
+ const t=fs.readFileSync(new URL('./netlify.toml',import.meta.url),'utf8'),blocks=t.split('[[redirects]]').slice(1).map(b=>b.trim());
+ const from=b=>(b.match(/from = "([^"]*)"/)||[])[1];
+ const bh=blocks.filter(b=>from(b).startsWith('https://books.jpfinder.com.au/'));
+ assert.equal(bh.length,3);
+ assert.deepEqual(bh.map(from),['https://books.jpfinder.com.au/hairhouse/*','https://books.jpfinder.com.au/robots.txt','https://books.jpfinder.com.au/*']);
+ assert.ok(bh.every(b=>/force = true/.test(b)));
+ assert.ok(!bh.some(b=>/\/\.netlify/.test(from(b))),'Netlify rejects redirect sources under /.netlify');
+ const others=blocks.filter(b=>!from(b).startsWith('https://books.jpfinder.com.au/')).map(from);
+ assert.deepEqual(others,['/hairhouse','/index.html','/*']);
+ assert.ok(blocks.indexOf(blocks.find(b=>from(b)==='/hairhouse'))<blocks.indexOf(bh[0]));
+ const c=fs.readFileSync(new URL('./hairhouse-build.cjs',import.meta.url),'utf8');
+ assert.match(c,/Disallow: \//);assert.match(c,/HAIRHOUSE_PREVIEW_HOST_RULES/);
+});}
