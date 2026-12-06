@@ -332,3 +332,13 @@ test('restore backup: anything that is not a backup is refused',()=>{
 test('restore backup: the page has the restore control wired to the same save path',()=>{
  assert.match(APP,/id=\\?"restorefile\\?"/);assert.match(APP,/#restorefile'\)\.onchange/);assert.match(APP,/await persist\(r\.data\)/);assert.match(APP,/confirm\(/);});
 }
+
+{const src=APP.slice(APP.indexOf('function match('),APP.indexOf('const $='));
+const {bankHistory:bh2,storedBankRows:sbr2}=await import('data:text/javascript;base64,'+Buffer.from(src+'\nexport {bankHistory,storedBankRows};').toString('base64'));
+test('bank csv: a newer export that words the same transactions differently still joins saved history',()=>{
+ const mk=(label,from,to)=>{const out=[];for(let i=from;i<to;i++){const d=new Date(Date.UTC(2026,11,6)-i*864e5).toISOString().slice(0,10).split('-').reverse().join('/');out.push(`"${d}","${label} ${i}","-10.00","${((3000000-i*1000)/100).toFixed(2)}"`);}return out;};
+ const saved=sbr2(bh2(mk('Direct Debit 123456 LONG STYLE TEXT',5,50).join('\n')));
+ const fresh=mk('Short text',0,9);
+ const m=bh2([fresh.join('\n'),saved]);assert.equal(m.rows,50);assert.equal(m.merge.duplicates,4);assert.equal(m.latestCents,3000000);
+ assert.throws(()=>bh2([mk('Short text',0,3).join('\n'),saved]),/do not join/);});
+}
