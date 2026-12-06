@@ -292,3 +292,43 @@ test('books host rules are host-specific and leave the public site rules alone',
  const c=fs.readFileSync(new URL('./hairhouse-build.cjs',import.meta.url),'utf8');
  assert.match(c,/Disallow: \//);assert.match(c,/HAIRHOUSE_PREVIEW_HOST_RULES/);
 });}
+{const src=APP.slice(APP.indexOf('function match('),APP.indexOf('const $='));
+const {parseBankFile,parseBackup,bankHistory:bh,storedBankRows:sbr}=await import('data:text/javascript;base64,'+Buffer.from(src+'\nexport {parseBankFile,parseBackup,bankHistory,storedBankRows};').toString('base64'));
+const bankLayout=[ '"06/12/2026","Cash Deposit Test ATM Sydney NSW 111111 Aus","2100","5568.74"','"06/12/2026","Cafe & Co (Test Centre)","-4","3468.74"','"04/12/2026","Test Supplier, Pty Ltd\'s Order","-7300.35","3472.74"','"04/12/2026","Pay Service","-6.49","10773.09"','"04/12/2026","Hairhouse (Test Store)","-1578.02","10779.58"'];
+const header='"Date","Description","Amount","Balance"';
+test('bank csv: description-before-amount layout parses with and without a header row',()=>{
+ for(const text of [bankLayout.join('\n'),header+'\n'+bankLayout.join('\n'),'\uFEFF'+header+'\r\n'+bankLayout.join('\r\n')+'\r\n\r\n']){
+  const r=parseBankFile(text);assert.equal(r.length,5);assert.deepEqual(r[0],{date:'2026-12-06',cents:210000,balance:556874,reference:'Cash Deposit Test ATM Sydney NSW 111111 Aus'});
+  assert.equal(r[1].reference,'Cafe & Co (Test Centre)');assert.equal(r[1].cents,-400);assert.equal(r[2].reference,"Test Supplier, Pty Ltd's Order");assert.equal(r[2].cents,-730035);assert.equal(r[4].balance,1077958);}});
+test('bank csv: the older amount-before-description layout still parses, with or without a header',()=>{
+ const old=['06/12/2026,21.00,Credit A,100.00','05/12/2026,-4.00,Debit B,79.00'];
+ assert.equal(parseBankFile(old.join('\n')).length,2);assert.equal(parseBankFile('Date,Amount,Description,Balance\n'+old.join('\n'))[1].reference,'Debit B');});
+test('bank csv: a numeric description does not confuse the amount column',()=>{
+ const r=parseBankFile(['06/12/2026,"12345","-4.00","100.00"','05/12/2026,"Fee",-4,104.00'].join('\n'));assert.equal(r[0].cents,-400);});
+test('bank csv: bad files fail with a clear message',()=>{
+ assert.throws(()=>parseBankFile(''),/No bank rows/);
+ assert.throws(()=>parseBankFile('06/12/2026,"a",1'),/Expected 4 columns/);
+ assert.throws(()=>parseBankFile('06/12/2026,"a","b","c"'),/Could not find the amount column/);
+ assert.throws(()=>parseBankFile('31/13/2026,"a",1,5.00'),/Invalid bank row/);
+ assert.throws(()=>parseBankFile('31/02/2026,"a",1,5.00'),/Invalid bank row/);
+ assert.throws(()=>parseBankFile('06/12/2026,"a",1,5.00\n07/12/2026,"b",1,6.00'),/newest first/);});
+test('bank csv: his layout joins saved history when the file overlaps a saved row, and not across a gap',()=>{
+ const rowsOld=[];let b=2000000;for(let i=0;i<40;i++){const d=new Date(Date.UTC(2026,11,1)-i*864e5).toISOString().slice(0,10).split('-').reverse().join('/');rowsOld.push(`"${d}","Old row ${i}","-10.00","${(b/100).toFixed(2)}"`);b+=1000;}
+ const saved=sbr(bh(rowsOld.join('\n')));
+ const gap=['"06/12/2026","New A","-10.00","11000.00"','"05/12/2026","New B","5.00","11010.00"'];
+ assert.throws(()=>bh([gap.join('\n'),saved]),/do not join/);
+ const ok=['"03/12/2026","New A","-10.00","19990.00"','"01/12/2026","Old row 0","-10.00","20000.00"'];
+ const m=bh([ok.join('\n'),saved]);assert.equal(m.rows,41);assert.equal(m.merge.duplicates,1);});
+test('restore backup: accepts an export, drops server stamps, flags when it would replace data',()=>{
+ const backup={version:1,balance:{cents:123400,date:'2026-12-01'},items:[],payments:[],suppliers:[],updatedAt:'2026-12-01T00:00:00Z',updatedBy:'a@example.test'};
+ const r=parseBackup(JSON.stringify(backup),false);assert.equal(r.replaces,false);assert.equal(r.items,0);assert.equal(r.data.updatedAt,undefined);assert.equal(r.data.updatedBy,undefined);assert.equal(r.data.balance.cents,123400);
+ assert.equal(parseBackup(JSON.stringify(backup),3).replaces,true);validate(r.data);});
+test('restore backup: a backup that includes bank history round-trips through server validation',()=>{
+ const rowsOld=[];let b=2000000;for(let i=0;i<40;i++){const d=new Date(Date.UTC(2026,10,29)-i*864e5).toISOString().slice(0,10).split('-').reverse().join('/');rowsOld.push(`${d},-10.00,Row ${i},${(b/100).toFixed(2)}`);b+=1000;}
+ const hm=bh(rowsOld.join('\n')),data={version:1,balance:{cents:2000000,date:'2026-11-29'},items:[],historyModel:hm};
+ const back=parseBackup(JSON.stringify(data,null,2),false).data;assert.deepEqual(validate(back).historyModel.latestCents,hm.latestCents);});
+test('restore backup: anything that is not a backup is refused',()=>{
+ for(const bad of ['','not json','[]','{}','{"version":2,"items":[],"balance":{"cents":1}}','{"version":1,"items":"x","balance":{"cents":1}}','{"version":1,"items":[]}','{"version":1,"items":[],"balance":{"cents":"1"}}'])assert.throws(()=>parseBackup(bad,false),/not a Hairhouse backup/);});
+test('restore backup: the page has the restore control wired to the same save path',()=>{
+ assert.match(APP,/id=\\?"restorefile\\?"/);assert.match(APP,/#restorefile'\)\.onchange/);assert.match(APP,/await persist\(r\.data\)/);assert.match(APP,/confirm\(/);});
+}
