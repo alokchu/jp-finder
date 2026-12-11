@@ -354,3 +354,15 @@ test('piercing KPI: reads the Total row, never staff rows',()=>{const r=parsePie
 test('piercing KPI: missing columns or total row rejected',()=>{assert.throws(()=>parsePiercingKpi([[pvCell('x')]]));assert.throws(()=>parsePiercingKpi(pvTable(1,1).slice(0,3)));});
 test('piercing compare: revenue vs AAB paid, invoices flag',()=>{const d={...spendData(),piercingRevenue:{version:1,months:[{key:'2026-09',cents:1000000,customers:90},{key:'2026-08',cents:800000,customers:80}]}};const c=piercingCompare(d,aabRx,'2026-12-07');assert.deepEqual(c.rows.map(r=>[r.month,r.revenue,r.paid]),[['2026-08',800000,15000],['2026-09',1000000,0]]);assert.equal(c.revenue,1800000);assert.equal(c.paid,15000);assert.equal(c.hasInvoices,false);const d2={...d,items:[{id:'a',kind:'invoice',supplier:'AAB Fashion',reference:'R',cents:60000,date:'2026-09-20',invoiceDate:'2026-09-10',status:'confirmed'}]};const c2=piercingCompare(d2,aabRx,'2026-12-07');assert.equal(c2.hasInvoices,true);assert.equal(c2.rows[1].invoiced,60000);});
 test('piercing revenue validated server side',()=>{const ok={...predictionData,piercingRevenue:{version:1,months:[{key:'2026-07',cents:100,customers:2}]}};assert.doesNotThrow(()=>validate(ok));for(const bad of [{version:1,months:[{key:'July',cents:1,customers:1}]},{version:1,months:[{key:'2026-07',cents:1.5,customers:1}]},{version:1,months:[{key:'2026-07',cents:1,customers:1},{key:'2026-07',cents:2,customers:1}]},{version:2,months:[]}])assert.throws(()=>validate({...predictionData,piercingRevenue:bad}));});
+
+const depositTileCode=APP.slice(APP.indexOf('function depositTile('),APP.indexOf('let marginMonth='));
+const {depositTile}=await import('data:text/javascript;base64,'+Buffer.from('const dm=x=>x,esc=x=>x,money=x=>(x/100).toFixed(2);'+depositTileCode+'\nexport {depositTile};').toString('base64'));
+test('monthly deposit tile uses existing imported totals without implying the funds were personal',()=>{
+ const fixture=storedBankRows(model).map((r,i)=>i===0||i===9?{...r,reference:'Cash Deposit CBA ATM Example'}:r);
+ const m=bankHistory([fixture]);
+ const [aug,sep]=m.margin.months;
+ assert.equal(aug.deposits,1000);assert.equal(sep.deposits,1000);
+ const h=depositTile(sep);assert.match(h,/Own cash contributed/);assert.match(h,/Banked cash deposits, source unknown/);assert.match(h,/>10.00</);assert.match(h,/partial month/);
+ assert.match(depositTile({...aug,deposits:0}),/>0.00</);
+ assert.match(depositTile({...aug,deposits:undefined}),/Not available/);
+});
