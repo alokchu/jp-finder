@@ -392,8 +392,8 @@ const jpLocations = [
     "lon": 150.9068
   },
   {
-    "name": "Liverpool City Library (Yellamundie) 98 Bigge Street Liverpool NSW 2170",
-    "address": "Liverpool City Library (Yellamundie)\n98 Bigge Street\nLiverpool NSW 2170",
+    "name": "Liverpool City Library (Yellamundie) 52 Scott Street Liverpool NSW 2170",
+    "address": "Liverpool City Library (Yellamundie)\n52 Scott Street\nLiverpool NSW 2170",
     "days": "Wednesday, Friday, Saturday",
     "hours": {
       "Wednesday": "11:00 AM - 1:00 PM",
@@ -403,8 +403,8 @@ const jpLocations = [
     "council": "Liverpool City Council",
     "source_url": "https://mylibrary.liverpool.nsw.gov.au/services/justice-of-the-peace-service",
     "postcode": "2170",
-    "lat": -33.9181,
-    "lon": 150.9200
+    "lat": -33.9250325,
+    "lon": 150.923691
   },
   {
     "name": "Carnes Hill Library 11 Carnes Hill Drive Carnes Hill NSW 2171",
