@@ -366,3 +366,12 @@ test('monthly deposit tile uses existing imported totals without implying the fu
  assert.match(depositTile({...aug,deposits:0}),/>0.00</);
  assert.match(depositTile({...aug,deposits:undefined}),/Not available/);
 });
+
+test('average-per-week rows are visually distinct from the other rows',async()=>{
+ const i=APP.indexOf('function avgWeek(');const src=APP.slice(i,APP.indexOf('\nfunction marginTile(',i));
+ const {avgWeek}=await import('data:text/javascript;base64,'+Buffer.from('const money=c=>"$"+(c/100).toFixed(2);\n'+src+'\nexport {avgWeek};').toString('base64'));
+ const h=avgWeek({start:'2026-04-01',end:'2026-09-29',sales:2600000},{cents:260000});
+ assert.equal((h.match(/class="avgwk"/g)||[]).length,2);
+ assert.doesNotMatch(h,/<i>/);
+ assert.match(APP,/\.mtile tr\.avgwk td\{background:#e8f2e9;color:#225438/);
+});
