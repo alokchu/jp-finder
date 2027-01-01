@@ -304,7 +304,7 @@ const jpLocations = [
     "address": "Bankstown Central Customer Service Desk\nLevel 1, North Terrace\n1 North Terrace\nBankstown NSW 2200",
     "days": "Saturday",
     "hours": {
-      "Saturday": "11:00 AM - 12:00 PM"
+      "Saturday": "10:00 AM - 12:00 PM"
     },
     "council": "Canterbury-Bankstown Council",
     "source_url": "https://www.bankstowncentral.com.au/centre-info/centre-services",
