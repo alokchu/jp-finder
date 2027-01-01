@@ -302,13 +302,13 @@ const jpLocations = [
   {
     "name": "Bankstown Central Customer Service Desk Level 1, North Terrace, 1 North Terrace Bankstown NSW 2200",
     "address": "Bankstown Central Customer Service Desk\nLevel 1, North Terrace\n1 North Terrace\nBankstown NSW 2200",
-    "days": "Wednesday, Saturday",
+    "days": "Saturday",
     "hours": {
-      "Wednesday": "10:00 AM - 2:00 PM",
       "Saturday": "11:00 AM - 12:00 PM"
     },
     "council": "Canterbury-Bankstown Council",
-    "source_url": "https://www.bankstowncentral.com.au/centre-info/services",
+    "source_url": "https://www.bankstowncentral.com.au/centre-info/centre-services",
+    "notes": "Level 1, outside Service NSW. No JP service on the second Saturday of each month or on public holiday weekends. Times can vary - call the centre on (02) 9790 0751 to confirm before travelling.",
     "postcode": "2200",
     "lat": -33.9142,
     "lon": 151.0341
