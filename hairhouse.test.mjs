@@ -366,3 +366,25 @@ test('monthly deposit tile uses existing imported totals without implying the fu
  assert.match(depositTile({...aug,deposits:0}),/>0.00</);
  assert.match(depositTile({...aug,deposits:undefined}),/Not available/);
 });
+
+test('average-per-week rows are visually distinct from the other rows',async()=>{
+ const i=APP.indexOf('function avgWeek(');const src=APP.slice(i,APP.indexOf('\nfunction marginTile(',i));
+ const {avgWeek}=await import('data:text/javascript;base64,'+Buffer.from('const money=c=>"$"+(c/100).toFixed(2);\n'+src+'\nexport {avgWeek};').toString('base64'));
+ const h=avgWeek({start:'2026-04-01',end:'2026-09-29',sales:2600000},{cents:260000});
+ assert.equal((h.match(/class="avgwk"/g)||[]).length,2);
+ assert.doesNotMatch(h,/<i>/);
+ assert.match(APP,/\.mtile tr\.avgwk td\{background:#e8f2e9;color:#225438/);
+});
+
+test('zero-value cost rows fade back and the bank+till line is the bold bottom line',async()=>{
+ const i=APP.indexOf('function marginTile(');const src=APP.slice(i,APP.indexOf('function spanTiles(',i));
+ const pre='const money=c=>"$"+(c/100).toFixed(2),dm=x=>x,esc=x=>x,drillRows=[],data={cashSales:{start:"2026-01-01",end:"2026-12-31"}},cashIn=()=>({cents:200000,covered:true}),avgWeek=()=>"",sundryFor=()=>0,sundryWeekly=()=>100000;\n';
+ const {marginTile}=await import('data:text/javascript;base64,'+Buffer.from(pre+src+'\nexport {marginTile};').toString('base64'));
+ const h=marginTile({start:'2026-01-01',end:'2026-06-30',sales:800000,suppliers:300000,rent:0,staff:0,insurance:0,marketing:0,royalty:0},'t','s',true);
+ assert.match(h,/<tr class="drl zero" data-i=\d+>/,'a zero cost row is faded');
+ assert.match(h,/<tr class="bigline"><th>Cash left \(bank \+ till\)<\/th>/,'the bank+till line carries the bold class');
+ assert.match(h,/<tr class="bigline"><th>Cash left \(bank \+ till\)<\/th><th class="money (good|bad)">/,'it keeps the green/red figure');
+ assert.match(APP,/\.mtile tfoot tr\.bigline th\{font-size:18px;font-weight:700/);
+ assert.match(APP,/\.mtile tbody tr\.zero td,\.mtile tbody tr\.zero td\.muted\{color:#b9b2ab\}/);
+ assert.ok(APP.includes('.mtile tr.avgwk td:first-child{white-space:normal}'),'narrow screens let the average label wrap so the tile fits');
+});
